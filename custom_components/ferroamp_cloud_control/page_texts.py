@@ -178,6 +178,10 @@ WORDS: Final[dict[str, dict[str, tuple[str, str]]]] = {
         "on": ("Molnet tog emot", "The cloud accepted"),
         "off": ("Molnet vägrade", "The cloud refused"),
     },
+    "measurement_mode": {
+        "on": ("Står i mätläge", "Stuck in measurement mode"),
+        "off": ("Nej", "No"),
+    },
 }
 
 #: The name every value goes by on the page, by the same keys as EXPLAIN. A
@@ -249,6 +253,7 @@ NAMES: Final[dict[str, tuple[str, str]]] = {
     "grid_current_l2": ("Ström L2", "Current L2"),
     "grid_current_l3": ("Ström L3", "Current L3"),
     "phase_balancing_active": ("Fasbalansering just nu", "Phase balancing now"),
+    "measurement_mode": ("Mätläge", "Measurement mode"),
     "phase_balancing_active.ace_correction_l1": ("Korrigering L1", "Correction L1"),
     "phase_balancing_active.ace_correction_l2": ("Korrigering L2", "Correction L2"),
     "phase_balancing_active.ace_correction_l3": ("Korrigering L3", "Correction L3"),
@@ -729,6 +734,18 @@ EXPLAIN: Final[dict[str, tuple[str, str]]] = {
     "grid_current_l3": (
         "Strömmen på fas L3 mot nätet, i A, som effektivvärde.",
         "The current on phase L3 towards the grid, in A (RMS).",
+    ),
+    "measurement_mode": (
+        "Ett problem när EnergyHubben står i mätläge (Driftläge: Mätläge i Ferroamps portal, "
+        "systemets tillstånd vilande): den bara mäter, och batteriet och solcellerna gör inget "
+        "av det ägaren eller EMS ber om. Vissa EnergyHubbar stannar så ibland. Anläggningen "
+        "startas igen (Körläge) i Ferroamps portal eller app. Med larmet påslaget under "
+        "Konfigurera kommer det under Reparationer efter fem minuter.",
+        "A problem while the EnergyHub stands in measurement mode (Driftläge: Mätläge in the "
+        "Ferroamp portal, the system state idle): it only measures, and the battery and the "
+        "solar do nothing the owner or EMS asks of them. Some EnergyHubs stop like this now "
+        "and then. The system is started again (Körläge) in the Ferroamp portal or app. With "
+        "the issue turned on under Configure, it is raised under Repairs after five minutes.",
     ),
     "phase_balancing_active": (
         "Om fasbalanseringen (ACE) flyttar ström mellan faserna just nu, för att hålla den mest "

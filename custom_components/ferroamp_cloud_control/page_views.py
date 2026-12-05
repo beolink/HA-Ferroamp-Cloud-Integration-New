@@ -133,6 +133,7 @@ def control_cards(fac: Mapping[str, Any], lang: str, several: bool = False) -> l
     ), lang)
     in_force = _card(ROWS_CARD, t.text("in_force", lang), _items(
         _item(fac, "system_mode", lang, words="mode_in_force", source=live),
+        _item(fac, "measurement_mode", lang, words="measurement_mode", source=live),
         *[_item(fac, "system_mode", lang, attribute=attr, fmt=fmt, unit=unit, source=live)
           for attr, fmt, unit in (
               ("pv_on", "bool", None),

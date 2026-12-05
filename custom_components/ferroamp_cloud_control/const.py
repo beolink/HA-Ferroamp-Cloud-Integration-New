@@ -11,10 +11,13 @@ CONF_EMAIL = "email"                   # shown again when the login has to be re
 CONF_PREFIX = "prefix"                 # entity prefix, must match what EMS reads
 CONF_SCAN_INTERVAL = "scan_interval"
 CONF_SHOW_PAGE = "show_page"           # the Ferroamp page in the sidebar (page.py)
+CONF_MEASUREMENT_WATCH = "measurement_watch"   # the measurement mode issue (watch.py)
 
 DEFAULT_PREFIX = "ferroamp"
 DEFAULT_SCAN_INTERVAL_S = 30
 DEFAULT_SHOW_PAGE = True
+# Off: only some EnergyHubs fall into measurement mode by themselves.
+DEFAULT_MEASUREMENT_WATCH = False
 MIN_SCAN_INTERVAL_S = 15
 
 # Facility info, today's schedules and today's energy change slowly; they

@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
@@ -24,13 +25,16 @@ from . import protocol, system
 from .api import AuthError, CloudError, FerroampCloud
 from .const import (
     CONF_FACILITY_ID,
+    CONF_MEASUREMENT_WATCH,
     CONF_REFRESH_TOKEN,
     CONF_SCAN_INTERVAL,
+    DEFAULT_MEASUREMENT_WATCH,
     DEFAULT_SCAN_INTERVAL_S,
     DOMAIN,
     SLOW_INTERVAL_S,
 )
 from .control import Controller
+from .watch import MeasurementWatch, stopped_reading
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -63,6 +67,7 @@ class FerroampCloudCoordinator(DataUpdateCoordinator[CloudData]):
         # one per poll.
         self._grid_retry_at = 0.0
         self._stream_retry_at = 0.0
+        self.measurement = MeasurementWatch()
 
     @callback
     def store_refresh_token(self, token: str) -> None:
@@ -146,6 +151,7 @@ class FerroampCloudCoordinator(DataUpdateCoordinator[CloudData]):
             # The owner's configuration is kept while no command stands, and a
             # standing command is renewed here, on the driver's own timer.
             now = dt_util.utcnow()
+            self._mind_measurement(live, info, now)
             self.control.observe(live)
             if self.control.renewal_due(now):
                 await self.control.write(
@@ -158,6 +164,47 @@ class FerroampCloudCoordinator(DataUpdateCoordinator[CloudData]):
         except CloudError as err:
             raise UpdateFailed(str(err)) from err
         return CloudData(live=live, slow=slow, slow_at=slow_at, system=info, grid=grid)
+
+    @staticmethod
+    def stopped_reading(live: protocol.Live, info: system.SystemInfo | None) -> bool | None:
+        """Whether the system stands in measurement mode (watch.stopped_reading):
+        the configuration's system mode, and the aggregate system state read
+        with the system information (every SLOW_INTERVAL_S)."""
+        return stopped_reading(live.config.mode if live.config else None,
+                               info.state if info else None)
+
+    @property
+    def measurement_watched(self) -> bool:
+        """Whether the owner turned the measurement mode issue on (off by
+        default: only some EnergyHubs fall into the mode by themselves)."""
+        entry = self.config_entry
+        return bool({**entry.data, **entry.options}.get(
+            CONF_MEASUREMENT_WATCH, DEFAULT_MEASUREMENT_WATCH))
+
+    @property
+    def measurement_issue_id(self) -> str:
+        return f"measurement_mode_{self.config_entry.entry_id}"
+
+    def _mind_measurement(self, live: protocol.Live, info: system.SystemInfo | None,
+                          now: dt.datetime) -> None:
+        """Raise the Repairs issue once the hub has stood in measurement mode
+        the grace time, where the owner turned it on, and take it away when
+        it is seen in another mode or the option is off (watch.py). Without
+        a reading nothing changes."""
+        stands = self.measurement.observe(self.stopped_reading(live, info), now)
+        if stands is None:
+            return
+        if stands and self.measurement_watched:
+            ir.async_create_issue(
+                self.hass, DOMAIN, self.measurement_issue_id,
+                is_fixable=False, is_persistent=False, severity=ir.IssueSeverity.ERROR,
+                translation_key="measurement_mode",
+                translation_placeholders={
+                    "name": self.config_entry.title,
+                    "since": dt_util.as_local(self.measurement.since).strftime("%Y-%m-%d %H:%M"),
+                })
+        else:
+            ir.async_delete_issue(self.hass, DOMAIN, self.measurement_issue_id)
 
     async def _read_system(self, previous: system.SystemInfo | None) -> system.SystemInfo:
         """Every part of the system information, each on its own. A part that

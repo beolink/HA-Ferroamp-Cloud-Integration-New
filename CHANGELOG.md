@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.6.0 (2026-12-05)
+
+Measurement mode, told at once:
+
+- `binary_sensor.ferroamp_measurement_mode` (a problem) is on while the
+  EnergyHub stands in measurement mode: the portal's Driftläge reads Mätläge
+  instead of Körläge, the hub only measures, and the battery and the solar do
+  nothing the owner or EMS asks of them. Some EnergyHubs stop like this by
+  themselves now and then and stay stopped until they are started again. It is
+  read from the cloud's system state (idle, as a live system read through four
+  hours in Mätläge, read with the system information every ten minutes) and
+  from a configuration whose system mode is Measurement. `since` says when it
+  was first seen.
+- With *Raise a Repairs issue when the hub falls into measurement mode* ticked
+  under Configure, Settings (off by default: only some EnergyHubs have this
+  fault), five minutes in measurement mode raise a Repairs issue that tells the
+  owner to start the system again in the Ferroamp portal or app. It goes away
+  by itself once the system is seen running, when the option is turned off, and
+  with the system if it is removed. The driver does not start the system itself:
+  the cloud API has no path for it that is known to be safe.
+
 ## 0.5.0 (2026-11-22)
 
 What the Ferroamp app shows about the system itself, read from the same cloud:

@@ -34,7 +34,8 @@ def facility(**overrides):
     keys = entity_keys()
     domains = {"control_enabled": "switch", "mode": "select", "battery_power_setpoint": "number",
                "grid_power_limit": "number", "online": "binary_sensor", "ferroai": "binary_sensor",
-               "following": "binary_sensor", "phase_balancing_active": "binary_sensor"}
+               "following": "binary_sensor", "phase_balancing_active": "binary_sensor",
+               "measurement_mode": "binary_sensor"}
     fac = {
         "name": "Hus",
         "entities": {key: f"{domains.get(key, 'sensor')}.ferroamp_{key}" for key in keys},

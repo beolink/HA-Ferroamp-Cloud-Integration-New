@@ -1,5 +1,6 @@
 """Whether the facility is online, whether FerroAI steers it (with its
-settings), whether phase balancing is working (with its correction per phase)."""
+settings), whether phase balancing is working (with its correction per phase),
+and whether the EnergyHub has fallen into measurement mode (watch.py)."""
 
 from __future__ import annotations
 
@@ -21,7 +22,7 @@ async def async_setup_entry(
 ) -> None:
     coordinator = entry.runtime_data
     async_add_entities([OnlineSensor(coordinator), FerroAiSensor(coordinator), FollowingSensor(coordinator),
-                        PhaseBalancingActiveSensor(coordinator)])
+                        PhaseBalancingActiveSensor(coordinator), MeasurementModeSensor(coordinator)])
 
 
 class OnlineSensor(FerroampCloudEntity, BinarySensorEntity):
@@ -120,3 +121,30 @@ class PhaseBalancingActiveSensor(FerroampCloudEntity, BinarySensorEntity):
             "ace_result_l2": grid.ace_result_a[1],
             "ace_result_l3": grid.ace_result_a[2],
         }
+
+
+class MeasurementModeSensor(FerroampCloudEntity, BinarySensorEntity):
+    """A problem while the EnergyHub stands in measurement mode (the portal's
+    Driftläge reads Mätläge, the cloud's system state idle): it only
+    measures, the battery and the solar stand still, and it needs to be
+    started again in the Ferroamp portal or app. A Repairs issue follows
+    once it has lasted the grace time, where the owner turned it on
+    (watch.py)."""
+
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+
+    def __init__(self, coordinator: FerroampCloudCoordinator) -> None:
+        super().__init__(coordinator, "binary_sensor", "measurement_mode")
+
+    @property
+    def is_on(self) -> bool | None:
+        data = self.coordinator.data
+        return self.coordinator.stopped_reading(data.live, data.system)
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        since = self.coordinator.measurement.since
+        info = self.coordinator.data.system
+        return {"since": since.isoformat() if since else None,
+                "system_state": info.state if info else None,
+                "issue_on": self.coordinator.measurement_watched}

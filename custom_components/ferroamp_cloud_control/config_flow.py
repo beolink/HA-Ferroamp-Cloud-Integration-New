@@ -33,9 +33,11 @@ from .const import (
     CONF_PREFIX,
     CONF_REFRESH_TOKEN,
     CONF_SCAN_INTERVAL,
+    CONF_MEASUREMENT_WATCH,
     CONF_SHOW_PAGE,
     DEFAULT_PREFIX,
     DEFAULT_SCAN_INTERVAL_S,
+    DEFAULT_MEASUREMENT_WATCH,
     DEFAULT_SHOW_PAGE,
     DOMAIN,
     MIN_SCAN_INTERVAL_S,
@@ -175,6 +177,10 @@ class FerroampCloudOptionsFlow(OptionsFlow):
                     mode=NumberSelectorMode.BOX, unit_of_measurement="s")),
                 vol.Required(
                     CONF_SHOW_PAGE, default=bool(cur.get(CONF_SHOW_PAGE, DEFAULT_SHOW_PAGE)),
+                ): bool,
+                vol.Required(
+                    CONF_MEASUREMENT_WATCH,
+                    default=bool(cur.get(CONF_MEASUREMENT_WATCH, DEFAULT_MEASUREMENT_WATCH)),
                 ): bool,
             }),
         )

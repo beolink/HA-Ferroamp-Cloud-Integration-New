@@ -49,11 +49,13 @@
         "title": "Inställningar",
         "data": {
           "scan_interval": "Avläsningsintervall",
-          "show_page": "Visa Ferroamp-sidan i sidomenyn"
+          "show_page": "Visa Ferroamp-sidan i sidomenyn",
+          "measurement_watch": "Larma under Reparationer när hubben hamnar i mätläge"
         },
         "data_description": {
           "scan_interval": "Hur ofta effekter, laddnivå och den inställning som gäller läses från Ferroamps moln. Scheman och dagens energi läses var tionde minut oavsett.",
-          "show_page": "Sidan med alla värden och en förklaring till vart och ett. Av tar bort den här anläggningen från sidan, och sidan ur sidomenyn när ingen anläggning finns kvar på den."
+          "show_page": "Sidan med alla värden och en förklaring till vart och ett. Av tar bort den här anläggningen från sidan, och sidan ur sidomenyn när ingen anläggning finns kvar på den.",
+          "measurement_watch": "Bara för en EnergyHub med det kända Ferroampfelet som ibland stannar den i mätläge av sig själv. Efter fem minuter i mätläge ber ett larm under Reparationer dig starta den igen (Körläge) i Ferroamps portal eller app. Mätlägessensorn läser det i vilket fall."
         }
       },
       "rebuild_page": {
@@ -201,6 +203,9 @@
       },
       "phase_balancing_active": {
         "name": "Fasbalansering arbetar"
+      },
+      "measurement_mode": {
+        "name": "Mätläge"
       }
     },
     "switch": {
@@ -227,6 +232,12 @@
           "idle": "Vila"
         }
       }
+    }
+  },
+  "issues": {
+    "measurement_mode": {
+      "title": "{name}: EnergyHubben står i mätläge",
+      "description": "Sedan {since} står Ferroampanläggningen {name} i mätläge (Driftläge: Mätläge i Ferroamps portal): den bara mäter, och batteriet och solcellerna gör inget av det ägaren eller EMS ber om. Vissa EnergyHubbar stannar så av sig själva ibland. Starta anläggningen igen i Ferroamps portal eller app, så att den står i Körläge. Larmet försvinner av sig självt när molnet rapporterar att anläggningen kör."
     }
   }
 }

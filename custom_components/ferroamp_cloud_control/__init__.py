@@ -21,6 +21,7 @@ from __future__ import annotations
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.loader import async_get_integration
 
@@ -75,3 +76,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: FerroampCloudConfigEntr
         integration = await async_get_integration(hass, DOMAIN)
         await page.async_sync(hass, str(integration.version), stopping=entry)
     return unloaded
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: FerroampCloudConfigEntry) -> None:
+    """A removed system takes its measurement mode issue with it."""
+    ir.async_delete_issue(hass, DOMAIN, f"measurement_mode_{entry.entry_id}")
