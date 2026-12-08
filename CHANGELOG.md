@@ -1,9 +1,6 @@
 # Changelog
 
-## 0.7.0 (unreleased)
-
-0.7.0-beta.2 words the measurement mode alarm's hour of delay, seen on a live
-system with beta.1, and leaves a system alarm's empty unit out.
+## 0.7.0 (2026-12-08)
 
 The alarm history, as the Ferroamp app's alarm view lists it:
 
@@ -21,6 +18,15 @@ The alarm history, as the Ferroamp app's alarm view lists it:
   began about an hour before the log says.
 - The System tab shows both under State and alarms, and the measurement mode
   alarm is called that, not "the system is idle".
+
+### The betas
+
+Two betas read the log on a system with OS 6.1.3, beside the hub's own state
+from the local MQTT ExtAPI. 0.7.0-beta.1 found four times in measurement mode
+in 30 days, one of them in days the local history no longer held. Beside the
+hub's state, the alarm came 1 h 12 min and 1 h 13 min after the hub stopped
+and went two and seven minutes after it ran again; 0.7.0-beta.2 says so in the
+explanations and leaves a system alarm's empty unit out.
 
 ## 0.6.0 (2026-12-05)
 
