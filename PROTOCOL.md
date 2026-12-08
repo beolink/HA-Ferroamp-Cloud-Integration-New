@@ -135,8 +135,10 @@ in the installer's views):
 - `alarm { entries { code status productId activatedAt } }`: the alarms; only
   `status: ACTIVE` counts. Codes seen in the schema: `SYSTEM_OFFLINE`,
   `SSO_OFFLINE`; seen live as well: `SYSTEM_IDLE`, which came and went with
-  measurement mode (Mätläge) on a system with OS 6.1.3 (2026-12-04, gone
-  seven minutes after the hub ran again). An entry keeps only the alarm's
+  measurement mode (Mätläge) on a system with OS 6.1.3. Twice on 2026-12-04
+  it came 1 h 12 min and 1 h 13 min after the hub's ExtAPI state read 0, and
+  went two and seven minutes after the hub ran again, so a shorter stop
+  raises none. Its `productId` is empty. An entry keeps only the alarm's
   latest turn (`activatedAt`, `updatedAt`), one per code and product.
 - `alarm { logs(where: {activatedAt: {gte: $since}}, orderBy: [{activatedAt: desc}], take: 200) { id code productId activatedAt resolvedAt } }`:
   every turn of every alarm, the history the app's alarm view lists (its

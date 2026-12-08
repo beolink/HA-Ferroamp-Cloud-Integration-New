@@ -770,23 +770,28 @@ EXPLAIN: Final[dict[str, tuple[str, str]]] = {
     ),
     "measurement_mode.times_30d": (
         "Hur många gånger systemet har stått i mätläge de senaste 30 dagarna, enligt Ferroamps "
-        "larmlogg (larmet för mätläge). Korta passager genom mätläget, som vid en omstart, "
-        "ger inget larm och räknas inte.",
+        "larmlogg (larmet för mätläge). Molnet larmar först när systemet har stått still i "
+        "ungefär en timme, så ett kortare stopp, som vid en omstart, räknas inte.",
         "How many times the system stood in measurement mode in the last 30 days, from "
-        "Ferroamp's alarm log (the measurement mode alarm). Brief passes through it, as in a "
-        "restart, raise no alarm and are not counted.",
+        "Ferroamp's alarm log (the measurement mode alarm). The cloud raises it only once the "
+        "system has stood still for about an hour, so a shorter stop, as in a restart, is not "
+        "counted.",
     ),
     "measurement_mode.last_started_at": (
-        "När systemet senast hamnade i mätläge de senaste 30 dagarna, enligt larmloggen. "
-        "Molnets larm kan komma några minuter efter att hubben stannade.",
-        "When the system last fell into measurement mode in the last 30 days, from the alarm "
-        "log. The cloud's alarm may come a few minutes after the hub stopped.",
+        "När molnet senast larmade för mätläge de senaste 30 dagarna. Larmet kommer ungefär "
+        "en timme efter att hubben stannade (1 h 12 min två gånger i december 2026), så "
+        "stoppet började så mycket tidigare.",
+        "When the cloud last raised the measurement mode alarm in the last 30 days. The alarm "
+        "comes about an hour after the hub stopped (1 h 12 min twice in December 2026), so "
+        "the stop began that much earlier.",
     ),
     "measurement_mode.last_minutes": (
-        "Hur länge det senaste mätläget varade, i minuter, från larmet kom tills det gick. "
-        "Tomt medan det pågår.",
-        "How long the last measurement mode lasted, in minutes, from the alarm coming to it "
-        "going. Empty while it lasts.",
+        "Hur länge larmet för det senaste mätläget stod, i minuter. Larmet går några minuter "
+        "efter att systemet startats igen men kommer först efter ungefär en timme, så stoppet "
+        "var ungefär en timme längre. Tomt medan det pågår.",
+        "How long the alarm for the last measurement mode stood, in minutes. It goes a few "
+        "minutes after the system is started again but comes only after about an hour, so the "
+        "stop lasted about an hour longer. Empty while it lasts.",
     ),
     "phase_balancing_active": (
         "Om fasbalanseringen (ACE) flyttar ström mellan faserna just nu, för att hålla den mest "

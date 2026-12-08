@@ -247,6 +247,10 @@ def test_the_alarm_log_keeps_every_turn_newest_first():
                               "resolved_at": "2026-11-20T07:16:30+00:00", "minutes": 150}
     assert system.alarm_counts(info) == {"SYSTEM_IDLE": 2, "SSO_OFFLINE": 2}
     assert [e.activated_at.day for e in system.measurement_events(info)] == [22, 20]
+    # A system alarm comes with an empty productId, which is no unit.
+    found = copy.deepcopy(SYSTEM_ANSWERS)
+    found["alarm_log"]["facility"]["alarm"]["logs"][0]["productId"] = ""
+    assert system.parse_system(found).alarm_log[0].product_id is None
 
 
 def test_the_alarm_log_is_sorted_and_skips_nulls():

@@ -2,6 +2,9 @@
 
 ## 0.7.0 (unreleased)
 
+0.7.0-beta.2 words the measurement mode alarm's hour of delay, seen on a live
+system with beta.1, and leaves a system alarm's empty unit out.
+
 The alarm history, as the Ferroamp app's alarm view lists it:
 
 - `sensor.ferroamp_alarm_log` counts the alarms of the last 30 days, read from
@@ -12,8 +15,10 @@ The alarm history, as the Ferroamp app's alarm view lists it:
 - `binary_sensor.ferroamp_measurement_mode` tells how often the system stood
   in measurement mode in the last 30 days (`times_30d`), when the latest time
   began and how long it lasted, from the log's measurement mode alarm
-  (`SYSTEM_IDLE`). A brief pass through measurement mode, as in a restart,
-  raises no alarm and is not counted.
+  (`SYSTEM_IDLE`). The cloud raises that alarm only after about an hour
+  standing still (1 h 12 min, twice on a live system) and takes it away a few
+  minutes after the restart, so a shorter stop is not counted and each time
+  began about an hour before the log says.
 - The System tab shows both under State and alarms, and the measurement mode
   alarm is called that, not "the system is idle".
 

@@ -172,8 +172,9 @@ FORECAST_HOURS: Final = 36
 #: How far back the alarm log is read, in days.
 LOG_DAYS: Final = 30
 #: The alarm code for a system that stands in measurement mode (the portal's
-#: Driftläge reads Mätläge): it came and went with that on a live system
-#: (2026-12-04), within ten minutes of the hub's own state.
+#: Driftläge reads Mätläge). On a live system (2026-12-04, twice) it came
+#: 1 h 12 min after the hub's own state read stopped, and went two to seven
+#: minutes after the hub ran again: a stop under about an hour raises none.
 MEASUREMENT_ALARM: Final = "SYSTEM_IDLE"
 
 
@@ -440,7 +441,8 @@ def parse_system(answers: Mapping[str, Mapping[str, Any] | None]) -> SystemInfo:
     if alarm_log is not None:
         logs = (_facility(alarm_log).get("alarm") or {}).get("logs")
         if logs is not None:
-            events = [AlarmEvent(code=str(e.get("code")), product_id=e.get("productId"),
+            # A system alarm has an empty productId.
+            events = [AlarmEvent(code=str(e.get("code")), product_id=e.get("productId") or None,
                                  activated_at=parse_time(e.get("activatedAt")),
                                  resolved_at=parse_time(e.get("resolvedAt"))) for e in _items(logs)]
             info["alarm_log"] = tuple(sorted(
