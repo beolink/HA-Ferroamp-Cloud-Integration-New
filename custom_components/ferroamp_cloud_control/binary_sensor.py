@@ -1,6 +1,7 @@
 """Whether the facility is online, whether FerroAI steers it (with its
 settings), whether phase balancing is working (with its correction per phase),
-and whether the EnergyHub has fallen into measurement mode (watch.py)."""
+and whether the EnergyHub has fallen into measurement mode (watch.py), with
+how often it did in the last 30 days."""
 
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import FerroampCloudConfigEntry
+from . import system as sysinfo
 from .coordinator import FerroampCloudCoordinator
 from .entity import FerroampCloudEntity
 
@@ -145,6 +147,12 @@ class MeasurementModeSensor(FerroampCloudEntity, BinarySensorEntity):
     def extra_state_attributes(self) -> dict:
         since = self.coordinator.measurement.since
         info = self.coordinator.data.system
+        # The times in the alarm log of the last 30 days (system.ALARM_LOG).
+        times = sysinfo.measurement_events(info) if info else None
+        last = times[0] if times else None
         return {"since": since.isoformat() if since else None,
                 "system_state": info.state if info else None,
-                "issue_on": self.coordinator.measurement_watched}
+                "issue_on": self.coordinator.measurement_watched,
+                "times_30d": len(times) if times is not None else None,
+                "last_started_at": last.activated_at.isoformat() if last and last.activated_at else None,
+                "last_minutes": last.minutes if last else None}

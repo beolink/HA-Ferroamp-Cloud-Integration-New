@@ -133,6 +133,9 @@
       "active_alarms": {
         "name": "Active alarms"
       },
+      "alarm_log": {
+        "name": "Alarms, last 30 days"
+      },
       "grid_voltage_l1": {
         "name": "Grid voltage L1"
       },

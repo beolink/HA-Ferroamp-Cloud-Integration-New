@@ -62,6 +62,17 @@ query SystemAlarms($id: Int!) { facility(where: {id: {equals: $id}}) {
   alarm { entries { code status productId activatedAt updatedAt } }
 } }"""
 
+# The alarms of the last LOG_DAYS, each with when it came and when it went,
+# newest first: the history the app's alarm view lists (its GetFacilityAlarms
+# reads alarm.logs whole). The entries above keep only each alarm's latest
+# turn; the log keeps every one. A part of its own, so a refusal leaves the
+# active alarms.
+ALARM_LOG: Final = """
+query SystemAlarmLog($id: Int!, $since: DateTimeISO!) { facility(where: {id: {equals: $id}}) {
+  alarm { logs(where: {activatedAt: {gte: $since}}, orderBy: [{activatedAt: desc}], take: 200) {
+    id code productId activatedAt resolvedAt } }
+} }"""
+
 BATTERIES: Final = """
 query SystemBatteries($id: Int!) { facility(where: {id: {equals: $id}}) {
   batteries { productId manufacturer
@@ -147,6 +158,7 @@ PARTS: Final[dict[str, str]] = {
     "controller": CONTROLLER,
     "topology": TOPOLOGY,
     "alarms": ALARMS,
+    "alarm_log": ALARM_LOG,
     "batteries": BATTERIES,
     "strings": STRINGS,
     "string_states": STRING_STATES,
@@ -157,17 +169,26 @@ PARTS: Final[dict[str, str]] = {
 
 #: How far ahead the forecast is read.
 FORECAST_HOURS: Final = 36
+#: How far back the alarm log is read, in days.
+LOG_DAYS: Final = 30
+#: The alarm code for a system that stands in measurement mode (the portal's
+#: Driftläge reads Mätläge): it came and went with that on a live system
+#: (2026-12-04), within ten minutes of the hub's own state.
+MEASUREMENT_ALARM: Final = "SYSTEM_IDLE"
 
 
 def part_variables(name: str, facility_id: int, now: dt.datetime) -> dict[str, Any]:
     """The variables for part ``name``; ``now`` is aware, in the facility's
     time zone. Prices for today and tomorrow (tomorrow's come in the
-    afternoon), the forecast from the start of this hour."""
+    afternoon), the alarm log for the last LOG_DAYS, the forecast from the
+    start of this hour."""
     variables: dict[str, Any] = {"id": facility_id}
     if name == "prices":
         today = now.date()
         variables["period"] = {"day": {"gte": today.isoformat(),
                                        "lte": (today + dt.timedelta(days=1)).isoformat()}}
+    elif name == "alarm_log":
+        variables["since"] = iso(now - dt.timedelta(days=LOG_DAYS))
     elif name == "forecast":
         hour = now.replace(minute=0, second=0, microsecond=0)
         variables["range"] = {"gte": iso(hour), "lt": iso(hour + dt.timedelta(hours=FORECAST_HOURS))}
@@ -258,6 +279,28 @@ class Alarm:
         return {"code": self.code, "product_id": self.product_id, "since": _iso(self.since)}
 
 
+@dataclass(frozen=True)
+class AlarmEvent:
+    """One turn of an alarm in the log: when it came, and when it went (None
+    while it stands)."""
+
+    code: str
+    product_id: str | None
+    activated_at: dt.datetime | None
+    resolved_at: dt.datetime | None = None
+
+    @property
+    def minutes(self) -> int | None:
+        """How long it stood, in whole minutes; None while it stands."""
+        if self.activated_at is None or self.resolved_at is None:
+            return None
+        return max(0, round((self.resolved_at - self.activated_at).total_seconds() / 60))
+
+    def as_dict(self) -> dict[str, Any]:
+        return {"code": self.code, "product_id": self.product_id, "activated_at": _iso(self.activated_at),
+                "resolved_at": _iso(self.resolved_at), "minutes": self.minutes}
+
+
 Phases = tuple[float | None, float | None, float | None]
 NO_PHASES: Final[Phases] = (None, None, None)
 
@@ -334,6 +377,7 @@ class SystemInfo:
     inverter_ratings_w: tuple[float, ...] = ()
     eso_generations: tuple[str, ...] = ()
     alarms: tuple[Alarm, ...] | None = None
+    alarm_log: tuple[AlarmEvent, ...] | None = None
     batteries: tuple[Battery, ...] | None = None
     strings: tuple[SolarString, ...] | None = None
     optimization: Optimization | None = None
@@ -391,6 +435,16 @@ def parse_system(answers: Mapping[str, Mapping[str, Any] | None]) -> SystemInfo:
         info["alarms"] = tuple(
             Alarm(code=str(e.get("code")), product_id=e.get("productId"), since=parse_time(e.get("activatedAt")))
             for e in entries if e.get("status") == "ACTIVE")
+
+    alarm_log = answers.get("alarm_log")
+    if alarm_log is not None:
+        logs = (_facility(alarm_log).get("alarm") or {}).get("logs")
+        if logs is not None:
+            events = [AlarmEvent(code=str(e.get("code")), product_id=e.get("productId"),
+                                 activated_at=parse_time(e.get("activatedAt")),
+                                 resolved_at=parse_time(e.get("resolvedAt"))) for e in _items(logs)]
+            info["alarm_log"] = tuple(sorted(
+                events, key=lambda e: e.activated_at or dt.datetime.min.replace(tzinfo=dt.UTC), reverse=True))
 
     batteries = answers.get("batteries")
     if batteries is not None:
@@ -613,6 +667,24 @@ def strings_running(info: SystemInfo) -> int | None:
     if info.alarms is None:
         return None
     return sum(1 for s in info.strings if s.state != "OFFLINE")
+
+
+def alarm_counts(info: SystemInfo) -> dict[str, int] | None:
+    """How many times each alarm came in the log, by code; None without a log."""
+    if info.alarm_log is None:
+        return None
+    counts: dict[str, int] = {}
+    for event in info.alarm_log:
+        counts[event.code] = counts.get(event.code, 0) + 1
+    return counts
+
+
+def measurement_events(info: SystemInfo) -> tuple[AlarmEvent, ...] | None:
+    """The times in the log the system stood in measurement mode, newest
+    first; None without a log."""
+    if info.alarm_log is None:
+        return None
+    return tuple(e for e in info.alarm_log if e.code == MEASUREMENT_ALARM)
 
 
 def forecast_now(info: SystemInfo, now: dt.datetime) -> ForecastPoint | None:

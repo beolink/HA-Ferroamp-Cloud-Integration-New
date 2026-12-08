@@ -28,7 +28,8 @@ same cloud API as the app.
   whether FerroAI is on, whether the system is online and when it was last
   heard from.
 - The system itself, as the Ferroamp app shows it: the software version and
-  the latest update, the system's state and its active alarms, the grid's
+  the latest update, the system's state and its active alarms, the alarms of
+  the last 30 days with when each came and went, the grid's
   voltage, current and power per phase, the consumption per phase, phase
   balancing and its correction per phase, the battery's health, state and cell
   temperatures, and how many solar strings are running.
@@ -65,7 +66,7 @@ change to use it:
 | `select.ferroamp_mode` | `self_consumption`, `peak_shaving`, `forced_charge`, `forced_discharge` or `idle`, as in ha-ferroamp-control. `idle` hands the battery back whatever the setpoint says; the other modes follow the setpoint. |
 | `number.ferroamp_grid_power_limit` | W, an import cap. Kept and reported, never sent: the cloud has no import-cap command here, as in ha-ferroamp-control. Writing the maximum releases it. |
 | `binary_sensor.ferroamp_following` | On when the cloud took the latest write, off when it refused it. `last_nak` says why. |
-| `binary_sensor.ferroamp_measurement_mode` | A problem while the EnergyHub stands in measurement mode (Mätläge: it only measures; the cloud's system state reads idle). With the option ticked under Settings (off by default), five minutes in it raise a Repairs issue that asks the owner to start it again in the Ferroamp portal or app. |
+| `binary_sensor.ferroamp_measurement_mode` | A problem while the EnergyHub stands in measurement mode (Mätläge: it only measures; the cloud's system state reads idle). With the option ticked under Settings (off by default), five minutes in it raise a Repairs issue that asks the owner to start it again in the Ferroamp portal or app. `times_30d` says how many times it stood so in the last 30 days, from Ferroamp's alarm log. |
 | `sensor.ferroamp_last_command` | `idle`, `pending`, `ack` or `nak`, with the command and the reason as attributes. |
 
 A command is a one-off *manual* schedule that starts at the next whole minute

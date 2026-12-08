@@ -134,7 +134,16 @@ in the installer's views):
   `capactyRating` in the schema.
 - `alarm { entries { code status productId activatedAt } }`: the alarms; only
   `status: ACTIVE` counts. Codes seen in the schema: `SYSTEM_OFFLINE`,
-  `SSO_OFFLINE`.
+  `SSO_OFFLINE`; seen live as well: `SYSTEM_IDLE`, which came and went with
+  measurement mode (Mätläge) on a system with OS 6.1.3 (2026-12-04, gone
+  seven minutes after the hub ran again). An entry keeps only the alarm's
+  latest turn (`activatedAt`, `updatedAt`), one per code and product.
+- `alarm { logs(where: {activatedAt: {gte: $since}}, orderBy: [{activatedAt: desc}], take: 200) { id code productId activatedAt resolvedAt } }`:
+  every turn of every alarm, the history the app's alarm view lists (its
+  GetFacilityAlarms reads `logs` whole, without arguments). `resolvedAt` is
+  null while the alarm stands. `logs` takes Prisma's list arguments (`where`,
+  `orderBy`, `take`, `skip`, `cursor`, `distinct`); the driver reads the last
+  30 days, newest first, as a part of its own.
 - `batteries { manufacturer attributes { ratedCapacity ratedPower } state { current { primary secondary } } log { current { stateOfHealth batteryVoltage batteryCurrent cellTemperatureMin cellTemperatureMax cellVoltageMin cellVoltageMax } } }`:
   per battery. `secondary` lists reasons such as `BAT_SOC_POWER_DERATING`.
   `ratedCapacity` is in Wh (27 500 on a 27.5 kWh system, 2026-11-22). The

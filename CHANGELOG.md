@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.7.0 (unreleased)
+
+The alarm history, as the Ferroamp app's alarm view lists it:
+
+- `sensor.ferroamp_alarm_log` counts the alarms of the last 30 days, read from
+  Ferroamp's alarm log every ten minutes. Its `log` attribute lists the latest
+  50, newest first, with the unit, when each came and went and how many
+  minutes it lasted; `by_code` counts them per alarm. Before, only each
+  alarm's latest turn could be seen.
+- `binary_sensor.ferroamp_measurement_mode` tells how often the system stood
+  in measurement mode in the last 30 days (`times_30d`), when the latest time
+  began and how long it lasted, from the log's measurement mode alarm
+  (`SYSTEM_IDLE`). A brief pass through measurement mode, as in a restart,
+  raises no alarm and is not counted.
+- The System tab shows both under State and alarms, and the measurement mode
+  alarm is called that, not "the system is idle".
+
 ## 0.6.0 (2026-12-05)
 
 Measurement mode, told at once:

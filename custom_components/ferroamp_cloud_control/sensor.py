@@ -8,9 +8,10 @@ is older than STALE_AFTER_S, so EMS reads a dead link as stale, not as a
 house standing still.
 
 The system information (system.py) gets sensors of its own: the software, the
-system's state and alarms, the grid's voltage, current and power per phase,
-the consumption per phase, the batteries' health, state and cell
-temperatures, the solar strings, the spot price and FerroAI's forecast.
+system's state and alarms, the alarms of the last 30 days, the grid's voltage,
+current and power per phase, the consumption per phase, the batteries' health,
+state and cell temperatures, the solar strings, the spot price and FerroAI's
+forecast.
 """
 
 from __future__ import annotations
@@ -105,6 +106,19 @@ def _active_schedule_attributes(data: CloudData) -> dict[str, Any] | None:
 def _lower(value: str | None) -> str | None:
     """Ferroamp's own state names, lower case, as Home Assistant states go."""
     return value.lower() if isinstance(value, str) else None
+
+
+#: How many of the log's alarms the attribute lists, newest first; the state
+#: counts every one. Keeps the attribute well under the recorder's 16 kB.
+LOG_ATTRIBUTE_MAX = 50
+
+
+def _alarm_log_attributes(data: CloudData) -> dict[str, Any] | None:
+    info = data.system
+    if info is None or info.alarm_log is None:
+        return None
+    return {"by_code": sysinfo.alarm_counts(info),
+            "log": [e.as_dict() for e in info.alarm_log[:LOG_ATTRIBUTE_MAX]]}
 
 
 def _software(data: CloudData) -> sysinfo.Software | None:
@@ -317,6 +331,12 @@ SENSORS: tuple[CloudSensorDescription, ...] = (
         value=lambda d: len(d.system.alarms) if d.system and d.system.alarms is not None else None,
         attributes=lambda d: {"alarms": [a.as_dict() for a in d.system.alarms]}
         if d.system and d.system.alarms is not None else None,
+    ),
+    CloudSensorDescription(
+        key="alarm_log",
+        state_class=SensorStateClass.MEASUREMENT,
+        value=lambda d: len(d.system.alarm_log) if d.system and d.system.alarm_log is not None else None,
+        attributes=_alarm_log_attributes,
     ),
     *[_phase("grid_voltage", n, SensorDeviceClass.VOLTAGE, UnitOfElectricPotential.VOLT) for n in (1, 2, 3)],
     *[_phase("grid_current", n, SensorDeviceClass.CURRENT, UnitOfElectricCurrent.AMPERE) for n in (1, 2, 3)],

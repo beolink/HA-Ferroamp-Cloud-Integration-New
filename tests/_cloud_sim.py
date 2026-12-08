@@ -67,6 +67,18 @@ SYSTEM_ANSWERS: dict[str, dict[str, Any]] = {
         {"code": "SYSTEM_OFFLINE", "status": "INACTIVE", "productId": "SBC1",
          "activatedAt": "2026-11-01T10:00:00.000Z", "updatedAt": "2026-11-01T11:00:00.000Z"},
     ]}}},
+    # The log as the cloud answers it, newest first: measurement mode twice
+    # (once standing), a solar string that went and came back.
+    "alarm_log": {"facility": {"alarm": {"logs": [
+        {"id": "a4", "code": "SYSTEM_IDLE", "productId": "SBC1",
+         "activatedAt": "2026-11-22T15:22:00.000Z", "resolvedAt": None},
+        {"id": "a3", "code": "SSO_OFFLINE", "productId": "SSO2",
+         "activatedAt": "2026-11-22T10:00:00.000Z", "resolvedAt": None},
+        {"id": "a2", "code": "SYSTEM_IDLE", "productId": "SBC1",
+         "activatedAt": "2026-11-20T04:46:00.000Z", "resolvedAt": "2026-11-20T07:16:30.000Z"},
+        {"id": "a1", "code": "SSO_OFFLINE", "productId": "SSO2",
+         "activatedAt": "2026-11-12T09:00:00.000Z", "resolvedAt": "2026-11-12T09:20:00.000Z"},
+    ]}}},
     "batteries": {"facility": {"batteries": [
         {"productId": "B1", "manufacturer": "Pylontech",
          "attributes": {"ratedCapacity": 27500, "ratedPower": 15000},

@@ -67,7 +67,7 @@ def _card(kind: str, title: str | None, items: list[dict[str, Any]], lang: str) 
         "words": {k: t.text(k, lang) for k in (
             "yes", "no", "no_limit", "buying", "selling", "charging", "discharging", "still",
             "none", "unavailable", "once", "every_day", "every_week", "every_month", "every_year",
-            "of", "no_alarms",
+            "of", "no_alarms", "ongoing", "until", "more_alarms",
             "day_mo", "day_tu", "day_we", "day_th", "day_fr", "day_sa", "day_su")},
     }
     if title:
@@ -193,6 +193,11 @@ def system_cards(fac: Mapping[str, Any], lang: str, several: bool = False) -> li
         _item(fac, "system_state", lang, attribute="lifecycle", words="lifecycle", source=slow),
         _item(fac, "active_alarms", lang, source=slow),
         _item(fac, "active_alarms", lang, attribute="alarms", fmt="alarms", words="alarm_code", source=slow),
+        _item(fac, "measurement_mode", lang, attribute="times_30d", source=slow),
+        _item(fac, "measurement_mode", lang, attribute="last_started_at", fmt="time", source=slow),
+        _item(fac, "measurement_mode", lang, attribute="last_minutes", unit="min", source=slow),
+        _item(fac, "alarm_log", lang, source=slow),
+        _item(fac, "alarm_log", lang, attribute="log", fmt="alarm_log", words="alarm_code", source=slow),
         _item(fac, "system_state", lang, attribute="active_services", fmt="codes", words="active_service",
               source=slow),
         _item(fac, "online", lang, words="online", source=live),

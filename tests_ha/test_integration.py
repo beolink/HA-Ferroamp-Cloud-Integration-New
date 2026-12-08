@@ -202,6 +202,13 @@ async def test_the_system_information_sensors(hass: HomeAssistant):
     assert system_state.attributes["phases"] == "three" and system_state.attributes["main_fuse_a"] == 20
     alarms = state("sensor.ferroamp_active_alarms")
     assert alarms.state == "1" and alarms.attributes["alarms"][0]["code"] == "SSO_OFFLINE"
+    log = state("sensor.ferroamp_alarm_log")
+    assert log.state == "4" and log.attributes["by_code"] == {"SYSTEM_IDLE": 2, "SSO_OFFLINE": 2}
+    assert log.attributes["log"][2]["minutes"] == 150 and log.attributes["log"][0]["resolved_at"] is None
+    measurement = state("binary_sensor.ferroamp_measurement_mode")
+    assert measurement.attributes["times_30d"] == 2
+    assert measurement.attributes["last_started_at"] == "2026-11-22T15:22:00+00:00"
+    assert measurement.attributes["last_minutes"] is None
     assert state("sensor.ferroamp_grid_voltage_l2").state == "229.8"
     assert state("sensor.ferroamp_grid_current_l3").state == "7.4"
     assert state("binary_sensor.ferroamp_phase_balancing_active").state == "off"

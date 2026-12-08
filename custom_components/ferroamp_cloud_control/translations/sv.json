@@ -133,6 +133,9 @@
       "active_alarms": {
         "name": "Aktiva larm"
       },
+      "alarm_log": {
+        "name": "Larm senaste 30 dagarna"
+      },
       "grid_voltage_l1": {
         "name": "Nätspänning L1"
       },

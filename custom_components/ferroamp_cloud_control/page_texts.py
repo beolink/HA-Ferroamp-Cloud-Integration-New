@@ -56,6 +56,9 @@ UI: Final[dict[str, tuple[str, str]]] = {
     "once": ("en gång", "once"),
     "of": ("av", "of"),
     "no_alarms": ("inga", "none"),
+    "ongoing": ("pågår", "ongoing"),
+    "until": ("till", "to"),
+    "more_alarms": ("och {n} äldre", "and {n} older"),
     "every_day": ("varje dag", "every day"),
     "every_week": ("varje vecka", "every week"),
     "every_month": ("varje månad", "every month"),
@@ -143,7 +146,7 @@ WORDS: Final[dict[str, dict[str, tuple[str, str]]]] = {
     "alarm_code": {
         "SYSTEM_OFFLINE": ("Systemet är nere", "The system is offline"),
         "SSO_OFFLINE": ("En solcellsoptimerare är nere", "A solar string optimiser is offline"),
-        "SYSTEM_IDLE": ("Systemet vilar", "The system is idle"),
+        "SYSTEM_IDLE": ("Mätläge (systemet står stilla)", "Measurement mode (the system stands still)"),
         "ALL": ("Alla", "All"),
     },
     "working": {
@@ -246,6 +249,8 @@ NAMES: Final[dict[str, tuple[str, str]]] = {
     "system_state.eso_generation": ("Batteriomvandlare (ESO)", "Battery converter (ESO)"),
     "active_alarms": ("Aktiva larm", "Active alarms"),
     "active_alarms.alarms": ("Larmen", "The alarms"),
+    "alarm_log": ("Larm senaste 30 dagarna", "Alarms, last 30 days"),
+    "alarm_log.log": ("Larmloggen", "The alarm log"),
     "grid_voltage_l1": ("Spänning L1", "Voltage L1"),
     "grid_voltage_l2": ("Spänning L2", "Voltage L2"),
     "grid_voltage_l3": ("Spänning L3", "Voltage L3"),
@@ -254,6 +259,9 @@ NAMES: Final[dict[str, tuple[str, str]]] = {
     "grid_current_l3": ("Ström L3", "Current L3"),
     "phase_balancing_active": ("Fasbalansering just nu", "Phase balancing now"),
     "measurement_mode": ("Mätläge", "Measurement mode"),
+    "measurement_mode.times_30d": ("Mätläge senaste 30 dagarna", "Measurement mode, last 30 days"),
+    "measurement_mode.last_started_at": ("Senaste mätläget började", "Last measurement mode began"),
+    "measurement_mode.last_minutes": ("Senaste mätläget varade", "Last measurement mode lasted"),
     "phase_balancing_active.ace_correction_l1": ("Korrigering L1", "Correction L1"),
     "phase_balancing_active.ace_correction_l2": ("Korrigering L2", "Correction L2"),
     "phase_balancing_active.ace_correction_l3": ("Korrigering L3", "Correction L3"),
@@ -698,13 +706,26 @@ EXPLAIN: Final[dict[str, tuple[str, str]]] = {
     ),
     "active_alarms": (
         "Hur många larm som är aktiva just nu. Ferroamps larm gäller att systemet eller en "
-        "solcellsoptimerare (SSO) har tappat kontakten.",
+        "solcellsoptimerare (SSO) har tappat kontakten, eller att systemet står i mätläge.",
         "How many alarms are active right now. Ferroamp's alarms are about the system or a solar "
-        "string optimiser (SSO) having lost contact.",
+        "string optimiser (SSO) having lost contact, or the system standing in measurement mode.",
     ),
     "active_alarms.alarms": (
         "Varje aktivt larm: vad det gäller, vilken enhet och sedan när.",
         "Every active alarm: what it is about, which unit and since when.",
+    ),
+    "alarm_log": (
+        "Hur många larm som har kommit de senaste 30 dagarna, ur Ferroamps larmlogg, samma "
+        "historik som larmvyn i Ferroamps app visar. Ett larm som kom och gick räknas en gång.",
+        "How many alarms came in the last 30 days, from Ferroamp's alarm log, the same history "
+        "the alarm view of the Ferroamp app shows. An alarm that came and went counts once.",
+    ),
+    "alarm_log.log": (
+        "Larmen de senaste 30 dagarna, nyast först: vad det gällde, vilken enhet, när det kom "
+        "och gick och hur länge det varade. Attributet har de 50 senaste och antalet per larm.",
+        "The alarms of the last 30 days, newest first: what it was about, which unit, when it "
+        "came and went and how long it lasted. The attribute holds the latest 50 and a count "
+        "per alarm.",
     ),
     # ------------------------------------------------------------------- grid
     "grid_voltage_l1": (
@@ -746,6 +767,26 @@ EXPLAIN: Final[dict[str, tuple[str, str]]] = {
         "solar do nothing the owner or EMS asks of them. Some EnergyHubs stop like this now "
         "and then. The system is started again (Körläge) in the Ferroamp portal or app. With "
         "the issue turned on under Configure, it is raised under Repairs after five minutes.",
+    ),
+    "measurement_mode.times_30d": (
+        "Hur många gånger systemet har stått i mätläge de senaste 30 dagarna, enligt Ferroamps "
+        "larmlogg (larmet för mätläge). Korta passager genom mätläget, som vid en omstart, "
+        "ger inget larm och räknas inte.",
+        "How many times the system stood in measurement mode in the last 30 days, from "
+        "Ferroamp's alarm log (the measurement mode alarm). Brief passes through it, as in a "
+        "restart, raise no alarm and are not counted.",
+    ),
+    "measurement_mode.last_started_at": (
+        "När systemet senast hamnade i mätläge de senaste 30 dagarna, enligt larmloggen. "
+        "Molnets larm kan komma några minuter efter att hubben stannade.",
+        "When the system last fell into measurement mode in the last 30 days, from the alarm "
+        "log. The cloud's alarm may come a few minutes after the hub stopped.",
+    ),
+    "measurement_mode.last_minutes": (
+        "Hur länge det senaste mätläget varade, i minuter, från larmet kom tills det gick. "
+        "Tomt medan det pågår.",
+        "How long the last measurement mode lasted, in minutes, from the alarm coming to it "
+        "going. Empty while it lasts.",
     ),
     "phase_balancing_active": (
         "Om fasbalanseringen (ACE) flyttar ström mellan faserna just nu, för att hålla den mest "

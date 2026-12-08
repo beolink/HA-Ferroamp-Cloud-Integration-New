@@ -67,16 +67,26 @@
     return plain && !days.length ? plain : String(raw);
   }
 
-  /** What a value reads as: [main text, word under it or null].
-   *  `item` is the card's description of the value, `raw` what Home Assistant
-   *  holds for it (a state, or an attribute), `unit` its unit, `words` the card's
-   *  own words, `lang` the language to format numbers in, `formatTime` a function
-   *  that writes a date as the user reads dates. */
+  /** How many lines of the alarm log the card shows; the rest are counted. */
+  const LOG_LINES = 10;
+
+  /** Minutes as "35 min" or "4 h 6 min". */
+  function duration(minutes) {
+    const h = Math.floor(minutes / 60);
+    const m = Math.round(minutes % 60);
+    return h ? (m ? `${h} h ${m} min` : `${h} h`) : `${m} min`;
+  }
+
   /** Ferroamp's own code ("BAT_SOC_POWER_DERATING") as words: "bat soc power derating". */
   function plainCode(code) {
     return String(code).toLowerCase().replace(/_/g, " ");
   }
 
+  /** What a value reads as: [main text, word under it or null].
+   *  `item` is the card's description of the value, `raw` what Home Assistant
+   *  holds for it (a state, or an attribute), `unit` its unit, `words` the card's
+   *  own words, `lang` the language to format numbers in, `formatTime` a function
+   *  that writes a date as the user reads dates. */
   function formatValue(item, raw, unit, words, lang, formatTime, attrs) {
     const w = words || {};
     const fmt = item.format;
@@ -95,6 +105,25 @@
         const head = [what, a.product_id ? `(${a.product_id})` : null].filter(Boolean).join(" ");
         return when ? `${head}, ${when}` : head;
       }).join("\n"), null];
+    }
+    if (fmt === "alarm_log") {
+      // The log, newest first: what, which unit, when it came and went, how long.
+      const log = Array.isArray(raw) ? raw : [];
+      if (!log.length) return [w.no_alarms || "none", null];
+      const shown = log.slice(0, LOG_LINES).map((a) => {
+        const what = states[a.code] || plainCode(a.code);
+        const head = [what, a.product_id ? `(${a.product_id})` : null].filter(Boolean).join(" ");
+        const from = a.activated_at ? formatTime(new Date(a.activated_at)) : null;
+        const to = a.resolved_at ? formatTime(new Date(a.resolved_at)) : null;
+        const ongoing = w.ongoing || "ongoing";
+        const span = !from ? (to || ongoing) : to ? `${from} ${w.until || "to"} ${to}` : `${from}, ${ongoing}`;
+        const length = Number.isFinite(a.minutes) ? ` (${duration(a.minutes)})` : "";
+        return `${head}, ${span}${length}`;
+      });
+      if (log.length > LOG_LINES) {
+        shown.push((w.more_alarms || "and {n} older").replace("{n}", String(log.length - LOG_LINES)));
+      }
+      return [shown.join("\n"), null];
     }
     if (fmt === "strings") {
       const strings = Array.isArray(raw) ? raw : [];
@@ -134,7 +163,7 @@
       if (fmt === "power_grid") return [size, value > 0 ? w.buying : w.selling];
       return [size, value > 0 ? w.discharging : w.charging];
     }
-    const digits = fmt === "volts" ? 3 : unit === "W" || unit === "%" ? 0 : unit === "V" || unit === "A" ? 1 : 2;
+    const digits = fmt === "volts" ? 3 : unit === "W" || unit === "%" || unit === "min" ? 0 : unit === "V" || unit === "A" ? 1 : 2;
     return [withUnit(number(value, lang, digits), unit), null];
   }
 

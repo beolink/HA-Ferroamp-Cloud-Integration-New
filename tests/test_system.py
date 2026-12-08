@@ -158,6 +158,8 @@ def test_part_variables():
     from zoneinfo import ZoneInfo
     now = dt.datetime(2026, 11, 22, 23, 10, tzinfo=ZoneInfo("Europe/Stockholm"))
     assert system.part_variables("basics", 7, now) == {"id": 7}
+    # Thirty days back on the clock of the house: 23:10 summer time.
+    assert system.part_variables("alarm_log", 7, now) == {"id": 7, "since": "2026-10-23T21:10:00.000Z"}
     assert system.part_variables("prices", 7, now)["period"] == {"day": {"gte": "2026-11-22", "lte": "2026-11-23"}}
     assert system.part_variables("forecast", 7, now)["range"] == {
         "gte": "2026-11-22T22:00:00.000Z", "lt": "2026-11-24T10:00:00.000Z"}
@@ -230,3 +232,39 @@ def test_null_entries_in_the_lists_are_skipped():
     assert [s.name for s in info.strings] == ["Söder", "SSO 2"]
     assert len(info.batteries) == 1 and len(info.alarms) == 1 and len(info.prices.periods) == 2
     assert len(info.forecast) == 2 and info.software.last_update_to == "8.0.1"
+
+
+def test_the_alarm_log_keeps_every_turn_newest_first():
+    info = system.parse_system(answers())
+    assert [(e.code, e.product_id) for e in info.alarm_log] == [
+        ("SYSTEM_IDLE", "SBC1"), ("SSO_OFFLINE", "SSO2"), ("SYSTEM_IDLE", "SBC1"), ("SSO_OFFLINE", "SSO2")]
+    standing, _, past, _ = info.alarm_log
+    # One that stands has no end and no length; one that went has both.
+    assert standing.resolved_at is None and standing.minutes is None
+    assert past.minutes == 150
+    assert past.as_dict() == {"code": "SYSTEM_IDLE", "product_id": "SBC1",
+                              "activated_at": "2026-11-20T04:46:00+00:00",
+                              "resolved_at": "2026-11-20T07:16:30+00:00", "minutes": 150}
+    assert system.alarm_counts(info) == {"SYSTEM_IDLE": 2, "SSO_OFFLINE": 2}
+    assert [e.activated_at.day for e in system.measurement_events(info)] == [22, 20]
+
+
+def test_the_alarm_log_is_sorted_and_skips_nulls():
+    found = copy.deepcopy(SYSTEM_ANSWERS)
+    logs = found["alarm_log"]["facility"]["alarm"]["logs"]
+    logs.reverse()
+    logs.append(None)
+    info = system.parse_system(found)
+    assert [e.activated_at.day for e in info.alarm_log] == [22, 22, 20, 12]
+
+
+def test_without_the_alarm_log_its_values_are_unknown():
+    # Refused (facility null), or not read: no log, no counts.
+    for log in ({"facility": None}, None):
+        info = system.parse_system(answers(alarm_log=log))
+        assert info.alarm_log is None
+        assert system.alarm_counts(info) is None and system.measurement_events(info) is None
+        assert info.alarms is not None
+    # An empty log: nothing came, which is known.
+    empty = system.parse_system(answers(alarm_log={"facility": {"alarm": {"logs": []}}}))
+    assert empty.alarm_log == () and system.measurement_events(empty) == ()
