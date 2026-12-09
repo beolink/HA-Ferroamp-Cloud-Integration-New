@@ -36,7 +36,7 @@ async def test_the_page_is_in_the_sidebar_and_built_from_the_entities(hass: Home
     assert answer["success"], answer
     config = answer["result"]
     assert [v["path"] for v in config["views"]] == ["overview", "control", "system"]
-    rows = [item for view in config["views"] for card in views.cards_of(view) for item in card.get("items", [])]
+    rows = [item for view in config["views"] for card in views.cards_of(view) for item in views.card_items(card)]
     entities = {item["entity"] for item in rows}
     assert {"sensor.ferroamp_battery_power", "switch.ferroamp_control_enabled",
             "number.ferroamp_battery_power_setpoint", "sensor.ferroamp_system_mode"} <= entities

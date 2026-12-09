@@ -54,10 +54,12 @@ to the meter, and the house's loads light up after the consumption. Energy runs
 as moving dashes, brighter and faster the more power flows, in the direction it
 flows; the sun and the moon follow `sun.sun`. The cloud gives no power per
 string, so the solar is shared evenly over the strings that run, and a string
-that is down stands dark. Under the picture stand the figures, today's energy,
-whether FerroAI steers, and a warning while the EnergyHub stands in measurement
-mode. The animation stops when the card is out of sight, and the dashes stand
-still where the device asks for reduced motion.
+that is down stands dark. Under the picture stand the figures of now, each
+with its blue "i" and a way into Home Assistant's dialog for it (a tap on the
+figure), today's energy bought and sold, whether FerroAI steers, and a warning
+while the EnergyHub stands in measurement mode. Beside the house stand today's
+energy and the last day's power. The animation stops when the card is out of
+sight, and the dashes stand still where the device asks for reduced motion.
 
 The integration's options (*Configure*) have a switch for whether the system is
 on the page, and *Build the Ferroamp page anew*, which takes the page out of the

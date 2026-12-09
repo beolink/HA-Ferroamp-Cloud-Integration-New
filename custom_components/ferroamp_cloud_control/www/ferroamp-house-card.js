@@ -366,6 +366,17 @@ const STYLE = `
   .chip .k i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
   .chip .v { font-size: 1.15em; font-weight: 600; margin-top: 2px; white-space: nowrap; }
   .chip .s { font-size: .78em; color: var(--secondary-text-color); white-space: nowrap; }
+  .chip[data-entity] { cursor: pointer; }
+  .chip[data-entity]:hover, .chip[data-entity]:focus-visible { outline: 1px solid var(--divider-color, rgba(127,127,127,.4)); }
+  .why { border: none; background: none; cursor: pointer; padding: 0; margin: 0 0 0 -2px; font: inherit;
+         color: var(--primary-color, #03a9f4); line-height: 1; }
+  .why:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); border-radius: 4px; }
+  .note { margin: 4px 12px 6px; padding: 8px 10px; border-radius: 8px; font-size: .9em; line-height: 1.45;
+          background: var(--secondary-background-color, rgba(127,127,127,.08)); color: var(--primary-text-color); }
+  .note .part + .part { margin-top: 8px; }
+  .note .name { font-weight: 500; }
+  .note .meta { display: block; margin-top: 4px; color: var(--secondary-text-color); font-size: .85em; }
+  .note .meta a { color: var(--primary-color, #03a9f4); cursor: pointer; text-decoration: underline; }
   .foot { padding: 4px 16px 12px; font-size: .85em; color: var(--secondary-text-color); display: flex; flex-wrap: wrap; gap: 4px 14px; }
   .badge { color: #2bb3a3; font-weight: 600; }
   .warn { color: var(--error-color, #e5566f); font-weight: 600; }
@@ -442,10 +453,33 @@ class FerroampCloudHouse extends Base {
     const lang = this._lang();
     const dark = !!(this._hass.themes && this._hass.themes.darkMode);
     const title = this._config.title ? `<div class="head">${String(this._config.title).replace(/</g, "&lt;")}</div>` : "";
-    this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card>${title}<div class="scene"></div><div class="chips"></div><div class="foot"></div></ha-card>`;
+    this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card>${title}<div class="scene"></div><div class="chips"></div><div class="note" id="note" hidden></div><div class="foot"></div></ha-card>`;
     const scene = this.shadowRoot.querySelector(".scene");
     this._built = build(scene, { dark, lang, strings: stringsOf(this._st("strings")) });
     this._chips = this.shadowRoot.querySelector(".chips");
+    this._note = this.shadowRoot.querySelector(".note");
+    // The blue "i" opens the figure's explanation under the figures; the rest
+    // of a figure opens Home Assistant's own dialog for its entity.
+    const open = (event) => {
+      if (event.type === "keydown" && event.key !== "Enter" && event.key !== " ") return;
+      const why = event.target.closest && event.target.closest(".why");
+      // A key on the "i" itself comes back as the button's own click.
+      if (why && event.type === "keydown") return;
+      if (why) {
+        event.preventDefault();
+        event.stopPropagation();
+        this._why = this._why === why.dataset.role ? null : why.dataset.role;
+        this._chipsHtml = null;
+        this._update();
+        return;
+      }
+      const chip = event.target.closest && event.target.closest(".chip[data-entity]");
+      if (!chip) return;
+      event.preventDefault();
+      this._moreInfo(chip.dataset.entity);
+    };
+    this._chips.addEventListener("click", open);
+    this._chips.addEventListener("keydown", open);
     this._foot = this.shadowRoot.querySelector(".foot");
     this._flows = {};
     this._chipsHtml = this._footHtml = null;
@@ -502,12 +536,25 @@ class FerroampCloudHouse extends Base {
     const g = v.grid, b = v.battery;
     const gridWord = g === null ? "" : Math.abs(g) < DEAD_W ? L.idle : g > 0 ? L.import : L.export;
     const batWord = b === null ? "" : Math.abs(b) < DEAD_W ? L.idle : b > 0 ? L.discharge : L.charge;
-    const chip = (dot, k, val, sub) => `<div class="chip"><div class="k"><i style="background:${dot}"></i>${k}</div><div class="v">${val}</div><div class="s">${sub || "&nbsp;"}</div></div>`;
-    const html = chip(COL.sol, L.solar, fmtKw(v.solar, lang), v.solarToday !== null ? `${L.today} ${fmtKwh(v.solarToday, lang)}` : "")
-      + chip(COL.grid, L.grid, fmtKw(g, lang), gridWord)
-      + chip(COL.bat, L.battery, fmtPct(v.soc, lang), [batWord, b !== null && Math.abs(b) >= DEAD_W ? fmtKw(b, lang) : ""].filter(Boolean).join(" · "))
-      + chip(S.T.load, L.house, fmtKw(v.house, lang), "");
-    if (this._chipsHtml !== html) { this._chips.innerHTML = html; this._chipsHtml = html; }
+    const ents = this._config.entities;
+    const notes = this._config.notes || {};
+    const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+    const chip = (role, entity, dot, k, val, sub) => {
+      const open = entity ? ` data-entity="${esc(entity)}" role="button" tabindex="0"` : "";
+      const why = notes[role] && notes[role].length
+        ? `<button class="why" type="button" data-role="${role}" aria-controls="note" aria-expanded="${this._why === role}" aria-label="${esc(this._config.explain || "Explanation")}: ${esc(k)}">ⓘ</button>`
+        : "";
+      return `<div class="chip"${open}><div class="k"><i style="background:${dot}"></i>${k}${why}</div><div class="v">${val}</div><div class="s">${sub || "&nbsp;"}</div></div>`;
+    };
+    const html = chip("solar", ents.solar, COL.sol, L.solar, fmtKw(v.solar, lang), v.solarToday !== null ? `${L.today} ${fmtKwh(v.solarToday, lang)}` : "")
+      + chip("grid", ents.grid, COL.grid, L.grid, fmtKw(g, lang), gridWord)
+      + chip("battery", ents.soc || ents.battery, COL.bat, L.battery, fmtPct(v.soc, lang), [batWord, b !== null && Math.abs(b) >= DEAD_W ? fmtKw(b, lang) : ""].filter(Boolean).join(" · "))
+      + chip("house", ents.house, S.T.load, L.house, fmtKw(v.house, lang), "");
+    if (this._chipsHtml !== html) {
+      this._chips.innerHTML = html;
+      this._chipsHtml = html;
+      this._fillNote(notes[this._why]);
+    }
     const parts = [];
     if (v.measurement) parts.push(`<span class="warn">${L.measurement}</span>`);
     if (v.stale) parts.push(`<span class="warn">${L.stale}</span>`);
@@ -519,6 +566,45 @@ class FerroampCloudHouse extends Base {
     if (this._footHtml !== foot) { this._foot.innerHTML = foot; this._footHtml = foot; }
 
     if (this._reduced) this._frame(0, true);
+  }
+
+  _moreInfo(entityId) {
+    this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId } }));
+  }
+
+  // the open figure's explanations, as the page's other cards write them out
+  _fillNote(parts) {
+    const note = this._note;
+    if (!parts || !parts.length) { note.hidden = true; note.replaceChildren(); return; }
+    note.hidden = false;
+    note.replaceChildren(...parts.map((item) => {
+      const part = document.createElement("div");
+      part.className = "part";
+      if (parts.length > 1) {
+        const name = document.createElement("div");
+        name.className = "name";
+        name.textContent = item.name || "";
+        part.appendChild(name);
+      }
+      part.appendChild(document.createTextNode(item.explanation || ""));
+      const meta = document.createElement("span");
+      meta.className = "meta";
+      if (item.source) meta.append(item.source, " · ");
+      const link = document.createElement("a");
+      link.textContent = this._config.more_info || "Open in Home Assistant";
+      link.setAttribute("role", "button");
+      link.tabIndex = 0;
+      const go = (event) => {
+        if (event.type === "keydown" && event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        this._moreInfo(item.entity);
+      };
+      link.addEventListener("click", go);
+      link.addEventListener("keydown", go);
+      meta.appendChild(link);
+      part.appendChild(meta);
+      return part;
+    }));
   }
 
   // moving dashes: offset advances with the flow's speed, against the path

@@ -49,7 +49,7 @@ def facility(**overrides):
 def items(config):
     for view in config["views"]:
         for card in views.cards_of(view):
-            yield from card.get("items", [])
+            yield from views.card_items(card)
 
 
 def test_the_integration_still_has_the_entities_the_page_was_written_for():
@@ -155,6 +155,13 @@ def test_the_overview_opens_with_the_house_over_two_columns():
     assert first["column_span"] == 2 and first["cards"][0]["type"] == views.HOUSE_CARD
     house = first["cards"][0]
     assert house["language"] == "sv"
+    # The figures' blue "i": the battery's tells both the level and the power.
+    assert {role: [n["entity"] for n in notes] for role, notes in house["notes"].items()} == {
+        "solar": ["sensor.ferroamp_solar_power"], "grid": ["sensor.ferroamp_grid_power"],
+        "battery": ["sensor.ferroamp_soc", "sensor.ferroamp_battery_power"],
+        "house": ["sensor.ferroamp_consumption_power"],
+    }
+    assert house["explain"] == "Förklaring" and house["more_info"] == "Öppna i Home Assistant"
     assert house["entities"] == {
         "solar": "sensor.ferroamp_solar_power", "grid": "sensor.ferroamp_grid_power",
         "battery": "sensor.ferroamp_battery_power", "house": "sensor.ferroamp_consumption_power",
@@ -165,9 +172,10 @@ def test_the_overview_opens_with_the_house_over_two_columns():
         "import_today": "sensor.ferroamp_grid_import_energy_today",
         "export_today": "sensor.ferroamp_grid_export_energy_today",
     }
-    # The readings, today's energy and the graph follow, each in its own section.
-    types = [s["cards"][0]["type"] for s in overview["sections"][1:]]
-    assert types == [views.READINGS_CARD, views.ROWS_CARD, "history-graph"]
+    # Today's energy and the graph stand above each other beside the house; the
+    # house has the figures of now under it, so the card with them is left out.
+    assert len(overview["sections"]) == 2
+    assert [c["type"] for c in overview["sections"][1]["cards"]] == [views.ROWS_CARD, "history-graph"]
     # The other tabs stay masonry.
     assert [v["type"] for v in config["views"][1:]] == ["masonry", "masonry"]
 
@@ -177,7 +185,10 @@ def test_a_system_without_power_has_no_house():
     for key in ("grid_power", "solar_power"):
         del fac["entities"][key]
     config = views.build_dashboard([fac], t.SWEDISH)
-    assert not [c for c in views.cards_of(config["views"][0]) if c["type"] == views.HOUSE_CARD]
+    types = [c["type"] for c in views.cards_of(config["views"][0])]
+    assert views.HOUSE_CARD not in types
+    # Without the house, the figures of now stand in their own card.
+    assert views.READINGS_CARD in types
 
 
 def test_the_page_is_plain_json():

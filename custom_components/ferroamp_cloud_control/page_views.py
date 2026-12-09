@@ -34,6 +34,11 @@ HOUSE_ROLES: Final[dict[str, str]] = {
     "ferroai": "ferroai", "measurement": "measurement_mode", "solar_today": "solar_energy_today",
     "import_today": "grid_import_energy_today", "export_today": "grid_export_energy_today",
 }
+# The figures under the house, each with the explanations its blue "i" opens.
+HOUSE_NOTES: Final[dict[str, tuple[str, ...]]] = {
+    "solar": ("solar_power",), "grid": ("grid_power",),
+    "battery": ("soc", "battery_power"), "house": ("consumption_power",),
+}
 
 
 def _item(fac: Mapping[str, Any], key: str, lang: str, *, attribute: str | None = None,
@@ -109,8 +114,13 @@ def house_card(fac: Mapping[str, Any], lang: str) -> dict[str, Any] | None:
     ents = fac["entities"]
     if "grid_power" not in ents and "solar_power" not in ents:
         return None
+    live, _, _ = _sources(fac, lang)
+    notes = {role: _items(*(_item(fac, key, lang, source=live) for key in keys))
+             for role, keys in HOUSE_NOTES.items()}
     return {"type": HOUSE_CARD, "language": lang,
-            "entities": {role: ents[key] for role, key in HOUSE_ROLES.items() if key in ents}}
+            "entities": {role: ents[key] for role, key in HOUSE_ROLES.items() if key in ents},
+            "notes": {role: found for role, found in notes.items() if found},
+            "explain": t.text("explain", lang), "more_info": t.text("more_info", lang)}
 
 
 def _section(*cards: dict[str, Any] | None, span: int | None = None) -> dict[str, Any] | None:
@@ -125,13 +135,17 @@ def _section(*cards: dict[str, Any] | None, span: int | None = None) -> dict[str
 
 def overview_sections(fac: Mapping[str, Any], lang: str, several: bool = False) -> list[dict[str, Any]]:
     """The Overview tab's sections for one system: the house over two columns
-    (under the system's name when there are several), then what happens now,
-    today's energy and the last day's power."""
+    (under the system's name when there are several), with today's energy and
+    the last day's power above each other in the column beside it, about as
+    tall as the house. The house has the figures of now under it, so the card
+    with them stands only where there is no house."""
     readings, history, today = overview_cards(fac, lang)
     house = house_card(fac, lang)
     heading = _heading(fac, several)
-    sections = [_section(*heading, house, span=2) if house else _section(*heading)]
-    sections += [_section(readings), _section(today), _section(history)]
+    if house:
+        sections = [_section(*heading, house, span=2), _section(today, history)]
+    else:
+        sections = [_section(*heading), _section(readings), _section(today), _section(history)]
     return [s for s in sections if s]
 
 
@@ -332,12 +346,20 @@ def cards_of(view: Mapping[str, Any]) -> list[dict[str, Any]]:
             *(card for section in view.get("sections", []) for card in section.get("cards", []))]
 
 
+def card_items(card: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """A card's values with an explanation: its rows, or the house's notes."""
+    rows = list(card.get("items", []))
+    for notes in card.get("notes", {}).values():
+        rows.extend(notes)
+    return rows
+
+
 def entity_ids(config: Mapping[str, Any]) -> set[str]:
     """Every entity the page refers to, so a change to one of them can be noticed."""
     found: set[str] = set()
     for view in config.get("views", []):
         for card in cards_of(view):
-            for item in card.get("items", []):
+            for item in card_items(card):
                 found.add(item["entity"])
             entities = card.get("entities", [])
             found.update(entities.values() if isinstance(entities, Mapping) else entities)

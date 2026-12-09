@@ -1,5 +1,14 @@
 # Changelog
 
+## 26.12.2 (2026-12-09)
+
+- The Overview tab no longer shows the figures of now twice. The card with
+  them is gone where the house stands (it stays for a system without the
+  house), and the house's own figures took over what it had: each has its
+  blue "i" with the explanation and where the value comes from, and a tap on
+  a figure opens Home Assistant's dialog for its entity. Today's energy and
+  the last day's power stand above each other beside the house.
+
 ## 26.12.1 (2026-12-09)
 
 - The house fills its section on the Overview tab, both columns of it: in
