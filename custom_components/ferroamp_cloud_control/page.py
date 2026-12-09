@@ -50,6 +50,9 @@ _DATA = f"{DOMAIN}_page"
 _LOVELACE = "lovelace"
 CARD_URL = f"/{DOMAIN}/ferroamp-cloud-card.js"
 CARD_FILE = Path(__file__).parent / "www" / "ferroamp-cloud-card.js"
+#: The house card, a file of its own: the system in cross-section, live.
+HOUSE_URL = f"/{DOMAIN}/ferroamp-house-card.js"
+HOUSE_FILE = Path(__file__).parent / "www" / "ferroamp-house-card.js"
 
 
 def _lovelace_dashboards(hass: HomeAssistant) -> dict | None:
@@ -166,15 +169,18 @@ async def async_register(hass: HomeAssistant, version: str, cache_key: str | Non
     that has them already loads them anew (async_rebuild)."""
     if _DATA in hass.data:
         return
-    js_url = f"{CARD_URL}?v={version}" + (f"-{cache_key}" if cache_key else "")
-    registered: dict[str, Any] = {"page": None, "js": js_url}
+    query = f"?v={version}" + (f"-{cache_key}" if cache_key else "")
+    js_urls = [f"{CARD_URL}{query}", f"{HOUSE_URL}{query}"]
+    registered: dict[str, Any] = {"page": None, "js": js_urls}
     hass.data[_DATA] = registered
-    try:
-        await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, str(CARD_FILE), False)])
-    except (RuntimeError, ValueError) as err:
-        _LOGGER.debug("Static path for the card not registered: %s", err)  # served already
+    for url, path in ((CARD_URL, CARD_FILE), (HOUSE_URL, HOUSE_FILE)):
+        try:
+            await hass.http.async_register_static_paths([StaticPathConfig(url, str(path), False)])
+        except (RuntimeError, ValueError) as err:
+            _LOGGER.debug("Static path for %s not registered: %s", url, err)  # served already
     # With the version in the address, a browser picks up a new card after an update.
-    frontend.add_extra_js_url(hass, js_url)
+    for url in js_urls:
+        frontend.add_extra_js_url(hass, url)
 
     dashboards = _lovelace_dashboards(hass)
     if dashboards is None:
@@ -218,7 +224,8 @@ def async_unregister(hass: HomeAssistant) -> None:
     registered = hass.data.pop(_DATA, None)
     if registered is None:
         return
-    frontend.remove_extra_js_url(hass, registered["js"])
+    for url in registered["js"]:
+        frontend.remove_extra_js_url(hass, url)
     page = registered["page"]
     if page is None:
         return

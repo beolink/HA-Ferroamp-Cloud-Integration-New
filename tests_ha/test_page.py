@@ -36,7 +36,7 @@ async def test_the_page_is_in_the_sidebar_and_built_from_the_entities(hass: Home
     assert answer["success"], answer
     config = answer["result"]
     assert [v["path"] for v in config["views"]] == ["overview", "control", "system"]
-    rows = [item for view in config["views"] for card in view["cards"] for item in card.get("items", [])]
+    rows = [item for view in config["views"] for card in views.cards_of(view) for item in card.get("items", [])]
     entities = {item["entity"] for item in rows}
     assert {"sensor.ferroamp_battery_power", "switch.ferroamp_control_enabled",
             "number.ferroamp_battery_power_setpoint", "sensor.ferroamp_system_mode"} <= entities
@@ -56,6 +56,11 @@ async def test_the_card_is_served(hass: HomeAssistant, hass_client):
     resp = await client.get("/ferroamp_cloud_control/ferroamp-cloud-card.js")
     assert resp.status == 200
     assert "ferroamp-cloud-rows" in await resp.text()
+    resp = await client.get("/ferroamp_cloud_control/ferroamp-house-card.js")
+    assert resp.status == 200
+    assert "ferroamp-cloud-house" in await resp.text()
+    urls = hass.data[frontend.DATA_EXTRA_MODULE_URL].urls
+    assert any("ferroamp-house-card.js?v=" in url for url in urls)
 
 
 def card_urls(hass: HomeAssistant) -> set[str]:

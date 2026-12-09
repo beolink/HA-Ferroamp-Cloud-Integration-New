@@ -1,7 +1,18 @@
 # Changelog
 
-## 26.12.0
+## 26.12.0 (2026-12-09)
 
+- **The house.** The Ferroamp page's Overview tab opens with the system in
+  cross-section, live, after the Solis Webcontrol integration's house card:
+  the solar strings on the roof under their names, the EnergyHub, the battery
+  with its level, the grid from a pole to the meter and the house's loads,
+  with the energy running as moving dashes after its power and direction, and
+  the sun and the moon after `sun.sun`. The solar is shared evenly over the
+  strings that run (the cloud has no power per string), and a string that is
+  down stands dark. Under it: the figures, today's energy, whether FerroAI
+  steers, and a warning while the EnergyHub stands in measurement mode. The
+  Overview tab is now a sections view, so the house gets two columns; the
+  readings, today's energy and the last day's graph follow it.
 - **Calendar versions.** Releases are numbered `YY.M.N` from this one on:
   the year, the month and a running number that starts at 0 every month
   (see Versions in the README). HACS and Home Assistant rank it above 0.7.0,

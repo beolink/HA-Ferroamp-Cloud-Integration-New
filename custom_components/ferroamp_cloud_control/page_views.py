@@ -4,9 +4,12 @@ description of each running system (page.py collects it).
 Free of Home Assistant imports, like page_texts.py, so the layout can be
 checked without an installation (tests/test_page.py). The page uses two cards
 of the integration's own (www/ferroamp-cloud-card.js), both of which put a
-blue "i" after every name, and Home Assistant's own history graph. Nothing on
-the page writes anything: a control opens Home Assistant's own dialog for its
-entity, where it is changed the way it is everywhere else.
+blue "i" after every name, the house card (www/ferroamp-house-card.js), the
+system in cross-section with its flows, first on the Overview tab, and Home
+Assistant's own history graph. The Overview tab is a sections view, so the
+house gets two columns; the other tabs are masonry. Nothing on the page
+writes anything: a control opens Home Assistant's own dialog for its entity,
+where it is changed the way it is everywhere else.
 """
 
 from __future__ import annotations
@@ -22,6 +25,15 @@ ICON: Final = "mdi:home-battery"
 
 READINGS_CARD: Final = "custom:ferroamp-cloud-readings"
 ROWS_CARD: Final = "custom:ferroamp-cloud-rows"
+HOUSE_CARD: Final = "custom:ferroamp-cloud-house"
+
+#: The house card's roles, by the entity key that fills each.
+HOUSE_ROLES: Final[dict[str, str]] = {
+    "solar": "solar_power", "grid": "grid_power", "battery": "battery_power",
+    "house": "consumption_power", "soc": "soc", "strings": "solar_strings", "online": "online",
+    "ferroai": "ferroai", "measurement": "measurement_mode", "solar_today": "solar_energy_today",
+    "import_today": "grid_import_energy_today", "export_today": "grid_export_energy_today",
+}
 
 
 def _item(fac: Mapping[str, Any], key: str, lang: str, *, attribute: str | None = None,
@@ -91,7 +103,40 @@ def _heading(fac: Mapping[str, Any], several: bool) -> list[dict[str, Any]]:
     return [{"type": "heading", "heading": fac["name"], "heading_style": "title"}]
 
 
-def overview_cards(fac: Mapping[str, Any], lang: str, several: bool = False) -> list[dict[str, Any]]:
+def house_card(fac: Mapping[str, Any], lang: str) -> dict[str, Any] | None:
+    """The system in cross-section, with each role's entity given outright;
+    None without the grid's and the solar's power to draw."""
+    ents = fac["entities"]
+    if "grid_power" not in ents and "solar_power" not in ents:
+        return None
+    return {"type": HOUSE_CARD, "language": lang,
+            "entities": {role: ents[key] for role, key in HOUSE_ROLES.items() if key in ents}}
+
+
+def _section(*cards: dict[str, Any] | None, span: int | None = None) -> dict[str, Any] | None:
+    body = [card for card in cards if card is not None]
+    if not body:
+        return None
+    section: dict[str, Any] = {"type": "grid", "cards": body}
+    if span:
+        section["column_span"] = span
+    return section
+
+
+def overview_sections(fac: Mapping[str, Any], lang: str, several: bool = False) -> list[dict[str, Any]]:
+    """The Overview tab's sections for one system: the house over two columns
+    (under the system's name when there are several), then what happens now,
+    today's energy and the last day's power."""
+    readings, history, today = overview_cards(fac, lang)
+    house = house_card(fac, lang)
+    heading = _heading(fac, several)
+    sections = [_section(*heading, house, span=2) if house else _section(*heading)]
+    sections += [_section(readings), _section(today), _section(history)]
+    return [s for s in sections if s]
+
+
+def overview_cards(fac: Mapping[str, Any], lang: str) -> tuple[dict[str, Any] | None, ...]:
+    """What happens now, the last day's power and today's energy."""
     live, slow, _ = _sources(fac, lang)
     readings = _card(READINGS_CARD, t.text("now", lang), _items(
         _item(fac, "solar_power", lang, source=live),
@@ -117,7 +162,7 @@ def overview_cards(fac: Mapping[str, Any], lang: str, several: bool = False) -> 
         _item(fac, "battery_charged_energy_today", lang, source=slow),
         _item(fac, "battery_discharged_energy_today", lang, source=slow),
     ), lang)
-    return _heading(fac, several) + _cards(readings, history, today)
+    return readings, history, today
 
 
 def control_cards(fac: Mapping[str, Any], lang: str, several: bool = False) -> list[dict[str, Any]]:
@@ -246,6 +291,16 @@ def _view(path: str, title_key: str, cards: list[dict[str, Any]], lang: str) -> 
     }
 
 
+def _sections_view(path: str, title_key: str, sections: list[dict[str, Any]], lang: str) -> dict[str, Any]:
+    return {
+        "title": t.text(title_key, lang),
+        "path": path,
+        "type": "sections",
+        "max_columns": 4,
+        "sections": sections,
+    }
+
+
 def message_dashboard(message: str, lang: str) -> dict[str, Any]:
     """A page with one line on it, when there is nothing else to show."""
     return {"title": TITLE, "views": [_view("overview", "overview", [
@@ -261,8 +316,8 @@ def build_dashboard(facilities: Iterable[Mapping[str, Any]], lang: str) -> dict[
     return {
         "title": TITLE,
         "views": [
-            _view("overview", "overview",
-                  [c for fac in facs for c in overview_cards(fac, lang, several)], lang),
+            _sections_view("overview", "overview",
+                           [s for fac in facs for s in overview_sections(fac, lang, several)], lang),
             _view("control", "control",
                   [c for fac in facs for c in control_cards(fac, lang, several)], lang),
             _view("system", "system",
@@ -271,12 +326,19 @@ def build_dashboard(facilities: Iterable[Mapping[str, Any]], lang: str) -> dict[
     }
 
 
+def cards_of(view: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """A view's cards, whether it is masonry (cards) or sections."""
+    return [*view.get("cards", []),
+            *(card for section in view.get("sections", []) for card in section.get("cards", []))]
+
+
 def entity_ids(config: Mapping[str, Any]) -> set[str]:
     """Every entity the page refers to, so a change to one of them can be noticed."""
     found: set[str] = set()
     for view in config.get("views", []):
-        for card in view.get("cards", []):
+        for card in cards_of(view):
             for item in card.get("items", []):
                 found.add(item["entity"])
-            found.update(card.get("entities", []))
+            entities = card.get("entities", [])
+            found.update(entities.values() if isinstance(entities, Mapping) else entities)
     return found

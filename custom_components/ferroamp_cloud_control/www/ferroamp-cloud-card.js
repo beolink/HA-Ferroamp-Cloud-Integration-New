@@ -233,6 +233,9 @@
       this._update();
     }
 
+    // Full width in a section of the sections view (the Overview tab).
+    getGridOptions() { return { columns: 12, min_columns: 6, rows: "auto" }; }
+
     getCardSize() {
       return 1 + (this._config && this._config.items ? this._config.items.length : 0);
     }

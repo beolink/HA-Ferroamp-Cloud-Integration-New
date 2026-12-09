@@ -47,6 +47,18 @@ into Home Assistant's own dialog for the entity, where a control is changed. The
 page is built afresh each time it is opened, in Swedish on a Swedish Home
 Assistant and in English otherwise, and stores nothing.
 
+The Overview tab opens with the house: the system in cross-section, live. The
+solar strings sit on the roof under their names, with conduits down to the
+EnergyHub; the battery cabinet shows its level, the grid comes in from a pole
+to the meter, and the house's loads light up after the consumption. Energy runs
+as moving dashes, brighter and faster the more power flows, in the direction it
+flows; the sun and the moon follow `sun.sun`. The cloud gives no power per
+string, so the solar is shared evenly over the strings that run, and a string
+that is down stands dark. Under the picture stand the figures, today's energy,
+whether FerroAI steers, and a warning while the EnergyHub stands in measurement
+mode. The animation stops when the card is out of sight, and the dashes stand
+still where the device asks for reduced motion.
+
 The integration's options (*Configure*) have a switch for whether the system is
 on the page, and *Build the Ferroamp page anew*, which takes the page out of the
 sidebar and puts it back with a new address for its cards, so that every
