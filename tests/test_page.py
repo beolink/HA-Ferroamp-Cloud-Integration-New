@@ -335,3 +335,8 @@ def test_the_house_without_strings_draws_one_group_and_ignores_a_trickle():
     assert out["flows"]["grid"]["w"] == 0                       # under 30 W is none
     assert out["flows"]["battery"] == {"w": 2000, "dir": 1}     # charging: from the hub
     assert out["kw"] == ["1,23 kW", "12.3 kW", "57 %", "–"]
+
+
+def test_the_house_asks_for_the_whole_section():
+    # Its section spans two columns; a card asking for 12 columns gets half of it.
+    assert 'getGridOptions() { return { columns: "full", rows: "auto" }; }' in HOUSE.read_text()

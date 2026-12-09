@@ -394,7 +394,9 @@ class FerroampCloudHouse extends Base {
   }
 
   getCardSize() { return 7; }
-  getGridOptions() { return { columns: 12, min_columns: 6, rows: "auto" }; }
+  // The whole section, which spans two columns on the Overview tab: 12 would
+  // be only half of it (seen live on Home Assistant 2026.12).
+  getGridOptions() { return { columns: "full", rows: "auto" }; }
 
   _lang() {
     const raw = (this._config && this._config.language) || (this._hass && (this._hass.locale && this._hass.locale.language || this._hass.language)) || "en";

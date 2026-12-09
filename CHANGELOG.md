@@ -1,5 +1,10 @@
 # Changelog
 
+## 26.12.1 (2026-12-09)
+
+- The house fills its section on the Overview tab, both columns of it: in
+  26.12.0 it took only the left half, so it was drawn cropped to the house.
+
 ## 26.12.0 (2026-12-09)
 
 - **The house.** The Ferroamp page's Overview tab opens with the system in
